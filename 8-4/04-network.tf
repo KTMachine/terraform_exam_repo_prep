@@ -1,20 +1,45 @@
-# Main Route Table
-resource "aws_route_table" "main" {
+# Internet Gateway
+resource "aws_internet_gateway" "main" {
+  vpc_id = aws_vpc.main.id
+  tags   = merge(local.common_tags, { Name = "main-igw" })
+}
+
+# Public Route Table
+resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
-  tags = {
-    Name        = "main-route-table"
-    Environment = var.environment
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.main.id
   }
+  tags = merge(local.common_tags, { Name = "public-rt" })
+}
+
+# Private Route Table
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.main.id
+  tags   = merge(local.common_tags, { Name = "private-rt" })
 }
 
 # Route Table Associations
-resource "aws_route_table_association" "public" {
-  subnet_id      = aws_subnet.public.id
-  route_table_id = aws_route_table.main.id
+resource "aws_route_table_association" "this" {
+  for_each = var.subnets
+
+  subnet_id      = aws_subnet.this[each.key].id
+  route_table_id = each.value.public ? aws_route_table.public.id : aws_route_table.private.id
 }
 
-resource "aws_route_table_association" "private" {
-  subnet_id      = aws_subnet.private.id
-  route_table_id = aws_route_table.main.id
+moved {
+  from = aws_route_table.main
+  to   = aws_route_table.public
+}
+
+moved {
+  from = aws_route_table_association.public
+  to   = aws_route_table.this["public"]
+}
+
+moved {
+  from = aws_route_table_association.private
+  to   = aws_route_table.this["private"]
 }
