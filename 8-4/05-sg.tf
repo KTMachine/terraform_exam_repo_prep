@@ -26,7 +26,7 @@ resource "aws_security_group" "example" {
   }
 
   tags = {
-    Name = "example-security-group"
+    Name        = "example-security-group"
     Environment = var.environment
   }
 }

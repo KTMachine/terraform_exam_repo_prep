@@ -5,7 +5,7 @@ resource "aws_vpc" "main" {
 
   tags = {
     Name        = "terraform-course"
-    Environment = var.environment     # <-- update value here
+    Environment = var.environment # <-- update value here
     Managed_By  = "Terraform"
   }
 }

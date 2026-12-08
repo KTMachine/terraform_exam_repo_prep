@@ -32,3 +32,8 @@ output "security_group_id" {
   description = "ID of the security group"
   value       = aws_security_group.example.id
 }
+
+output "azs" {
+  description = "Availability zones in this region"
+  value       = data.aws_availability_zones.available.names
+}
