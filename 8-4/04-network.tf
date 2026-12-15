@@ -36,10 +36,10 @@ moved {
 
 moved {
   from = aws_route_table_association.public
-  to   = aws_route_table.this["public"]
+  to   = aws_route_table_association.this["public"]
 }
 
 moved {
   from = aws_route_table_association.private
-  to   = aws_route_table.this["private"]
+  to   = aws_route_table_association.this["private"]
 }
