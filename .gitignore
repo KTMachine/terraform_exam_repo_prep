@@ -54,3 +54,4 @@ terraform.tfvars.txt
 
 # tfplan
 *tfplantfplan
+.DS_Store
