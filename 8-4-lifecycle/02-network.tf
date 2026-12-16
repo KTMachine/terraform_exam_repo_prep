@@ -13,7 +13,7 @@ resource "aws_vpc" "lab" {
   lifecycle {
     prevent_destroy = true
     postcondition {
-      condition = self.enable_dns_hostnames
+      condition     = self.enable_dns_hostnames
       error_message = "DNS hostnames must be enabled to the lab VPC"
     }
   }
@@ -23,7 +23,7 @@ resource "aws_vpc" "lab" {
 resource "aws_subnet" "lab" {
   vpc_id            = aws_vpc.lab.id
   cidr_block        = cidrsubnet(var.vpc_cidr, 8, 1)
-  availability_zone = "us-east-1a"
+  availability_zone = var.subnet_az
 
   tags = {
     Name  = "lifecycle-subnet"
@@ -33,7 +33,7 @@ resource "aws_subnet" "lab" {
   lifecycle {
     ignore_changes = [tags["Owner"]]
     precondition {
-      condition = contains(data.aws_availability_zones.available.names, var.subnet_az)
+      condition     = contains(data.aws_availability_zones.available.names, var.subnet_az)
       error_message = "subnet_az must be one of the available zones in this region"
     }
   }

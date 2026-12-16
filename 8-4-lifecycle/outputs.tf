@@ -7,7 +7,7 @@ output "security_group_id" {
   description = "Changes every time the security group is replaced"
   value       = aws_security_group.web.id
   precondition {
-    condition = length(aws_security_group.web.ingress) > 0
+    condition     = length(aws_security_group.web.ingress) > 0
     error_message = "The web security group must have at least one ingress rule"
   }
 }

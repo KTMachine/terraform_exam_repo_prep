@@ -7,7 +7,7 @@ variable "vpc_cidr" {
   type        = string
   default     = "172.20.0.0/16"
   validation {
-    condition = can(cidrhost(var.vpc_cidr, 0)) && endswith(var.vpc_cidr, "/16")
+    condition     = can(cidrhost(var.vpc_cidr, 0)) && endswith(var.vpc_cidr, "/16")
     error_message = "vpc_cidr must be a valid /16 CIDR block, such as 172.20.0.0/16 "
   }
 }
@@ -29,7 +29,7 @@ variable "config_version" {
   type        = string
   default     = "v2"
   validation {
-    condition = can(regex("^v[0-9]+$", var.config_version))
+    condition     = can(regex("^v[0-9]+$", var.config_version))
     error_message = "config_version must look like v1, v2, v3."
   }
 }
@@ -37,6 +37,6 @@ variable "config_version" {
 # Subnet Availability Zone
 variable "subnet_az" {
   description = "Availability zone for the lab subnet"
-  type = string
-  default = "us-east-1a"
+  type        = string
+  default     = "us-east-1a"
 }
