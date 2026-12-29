@@ -1,0 +1,73 @@
+#!/bin/bash
+# Runs once, as root, on first boot of every instance the ASG launches.
+# Log: /var/log/cloud-init-output.log
+set -euxo pipefail
+
+# --- Who am I? Ask the instance metadata service (IMDSv2: token first) ---
+TOKEN=$(curl -sX PUT "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+md() { curl -s -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169.254/latest/meta-data/$1"; }
+
+INSTANCE_ID=$(md instance-id)
+AZ=$(md placement/availability-zone)
+PRIVATE_IP=$(md local-ipv4)
+INSTANCE_TYPE=$(md instance-type)
+
+# --- Install and start a web server ---
+# AL2023 repos are in S3, reached through the VPC's S3 gateway endpoint.
+# If that fails, fall back to Python's built-in server so the lab still works.
+WEBROOT=/var/www/html
+if dnf install -y httpd; then
+  USE_HTTPD=1
+else
+  USE_HTTPD=0
+  mkdir -p "$WEBROOT"
+fi
+
+# --- The page: replace this with your own app later ---
+cat > "$WEBROOT/index.html" <<HTML
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${project}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
+    td { padding: .3rem 1rem .3rem 0; } code { background: #eee; padding: 0 .3rem; }
+  </style>
+</head>
+<body>
+  <h1>Served by an EC2 instance behind an ALB</h1>
+  <p>Refresh the page. The ALB spreads requests across the Auto Scaling Group.</p>
+  <table>
+    <tr><td>Instance</td><td><code>$INSTANCE_ID</code></td></tr>
+    <tr><td>AZ</td><td><code>$AZ</code></td></tr>
+    <tr><td>Private IP</td><td><code>$PRIVATE_IP</code></td></tr>
+    <tr><td>Type</td><td><code>$INSTANCE_TYPE</code></td></tr>
+    <tr><td>App version</td><td><code>${app_version}</code></td></tr>
+    <tr><td>Booted</td><td><code>$(date -u +"%Y-%m-%d %H:%M:%S UTC")</code></td></tr>
+  </table>
+</body>
+</html>
+HTML
+
+# Health check target for the ALB
+echo "ok" > "$WEBROOT/health"
+
+if [ "$USE_HTTPD" = 1 ]; then
+  systemctl enable --now httpd
+else
+  cat > /etc/systemd/system/fallback-web.service <<UNIT
+[Unit]
+Description=Fallback web server
+After=network-online.target
+[Service]
+WorkingDirectory=$WEBROOT
+ExecStart=/usr/bin/python3 -m http.server 80
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now fallback-web
+fi
