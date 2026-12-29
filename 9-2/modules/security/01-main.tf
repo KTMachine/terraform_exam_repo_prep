@@ -1,9 +1,9 @@
 # ALB: open to the internet on 80 (and 443 when a domain is set).
 resource "aws_security_group" "alb" {
-  name_prefix = "${var.lab}-alb-"
+  name_prefix = "${var.name}-alb-"
   description = "Public HTTP/HTTPS to the load balancer"
-  vpc_id      = aws_vpc.this.id
-  tags        = { Name = "${var.lab}-alb-sg" }
+  vpc_id      = var.vpc_id
+  tags        = { Name = "${var.name}-alb-sg" }
 
   lifecycle {
     create_before_destroy = true
@@ -20,7 +20,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_http" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_https" {
-  count = local.use_https ? 1 : 0
+  count = var.enable_https ? 1 : 0
 
   security_group_id = aws_security_group.alb.id
   description       = "HTTPS from anywhere"
@@ -41,10 +41,10 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
 
 # App servers: port 80 only from the ALB's security group, never from the internet.
 resource "aws_security_group" "app" {
-  name_prefix = "${var.lab}-app-"
+  name_prefix = "${var.name}-app-"
   description = "App servers, reachable only from the ALB"
-  vpc_id      = aws_vpc.this.id
-  tags        = { Name = "${var.lab}-app-sg" }
+  vpc_id      = var.vpc_id
+  tags        = { Name = "${var.name}-app-sg" }
 
   lifecycle {
     create_before_destroy = true
@@ -75,10 +75,10 @@ resource "aws_vpc_security_group_egress_rule" "app_https_out" {
 resource "aws_security_group" "eice" {
   count = var.enable_instance_connect ? 1 : 0
 
-  name_prefix = "${var.lab}-eice-"
+  name_prefix = "${var.name}-eice-"
   description = "EC2 Instance Connect Endpoint"
-  vpc_id      = aws_vpc.this.id
-  tags        = { Name = "${var.lab}-eice-sg" }
+  vpc_id      = var.vpc_id
+  tags        = { Name = "${var.name}-eice-sg" }
 
   lifecycle {
     create_before_destroy = true
@@ -110,8 +110,8 @@ resource "aws_vpc_security_group_ingress_rule" "app_ssh_from_eice" {
 resource "aws_ec2_instance_connect_endpoint" "this" {
   count = var.enable_instance_connect ? 1 : 0
 
-  subnet_id          = aws_subnet.private[local.azs[0]].id
+  subnet_id          = var.eice_subnet_id
   security_group_ids = [aws_security_group.eice[0].id]
   preserve_client_ip = false
-  tags               = { Name = "${var.lab}-eice" }
+  tags               = { Name = "${var.name}-eice" }
 }

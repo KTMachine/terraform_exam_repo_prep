@@ -4,15 +4,15 @@ data "aws_ssm_parameter" "al2023" {
 }
 
 resource "aws_launch_template" "app" {
-  name_prefix   = "${var.lab}-"
+  name_prefix   = "${var.name}-"
   image_id      = data.aws_ssm_parameter.al2023.value
   instance_type = var.instance_type
 
-  vpc_security_group_ids = [aws_security_group.app.id]
+  vpc_security_group_ids = [var.app_sg_id]
 
   # Your script. templatefile() fills in ${lab} and ${app_version}.
   user_data = base64encode(templatefile("${path.module}/user-data.sh.tftpl", {
-    lab         = var.lab
+    lab         = var.name
     app_version = var.app_version
   }))
 
@@ -33,22 +33,22 @@ resource "aws_launch_template" "app" {
 
   tag_specifications {
     resource_type = "instance"
-    tags          = { Name = "${var.lab}-app" }
+    tags          = { Name = "${var.name}-app" }
   }
 
   tag_specifications {
     resource_type = "volume"
-    tags          = { Name = "${var.lab}-app" }
+    tags          = { Name = "${var.name}-app" }
   }
 }
 
 resource "aws_autoscaling_group" "app" {
-  name_prefix         = "${var.lab}-"
+  name_prefix         = "${var.name}-"
   min_size            = var.asg_min
   max_size            = var.asg_max
   desired_capacity    = var.asg_desired
-  vpc_zone_identifier = [for s in aws_subnet.private : s.id]
-  target_group_arns   = [aws_lb_target_group.app.arn]
+  vpc_zone_identifier = var.private_subnet_ids
+  target_group_arns   = [var.target_group_arn]
 
   health_check_type         = "ELB" # replace instances the ALB marks unhealthy, not just dead ones
   health_check_grace_period = 120
@@ -68,7 +68,7 @@ resource "aws_autoscaling_group" "app" {
 
   tag {
     key                 = "Name"
-    value               = "${var.lab}-app"
+    value               = "${var.name}-app"
     propagate_at_launch = true
   }
 
@@ -77,11 +77,10 @@ resource "aws_autoscaling_group" "app" {
     ignore_changes = [desired_capacity]
   }
 
-  depends_on = [aws_vpc_endpoint.s3] # user data needs S3 to install packages
 }
 
 resource "aws_autoscaling_policy" "cpu" {
-  name                   = "${var.lab}-cpu-target"
+  name                   = "${var.name}-cpu-target"
   autoscaling_group_name = aws_autoscaling_group.app.name
   policy_type            = "TargetTrackingScaling"
 

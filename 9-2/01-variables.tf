@@ -80,15 +80,6 @@ variable "subdomain" {
   default     = "app"
 }
 
-locals {
-  azs             = slice(data.aws_availability_zones.available.names, 0, var.az_count)
-  public_subnets  = { for i, az in local.azs : az => cidrsubnet(var.vpc_cidr, 8, i) }      # 10.20.0.0/24, 10.20.1.0/24
-  private_subnets = { for i, az in local.azs : az => cidrsubnet(var.vpc_cidr, 8, i + 10) } # 10.20.10.0/24, 10.20.11.0/24
-
-  use_https = var.domain_name != ""
-  app_fqdn  = local.use_https ? "${var.subdomain}.${var.domain_name}" : ""
-}
-
 variable "enable_instance_connect" {
   description = "Create a free EC2 Instance Connect Endpoint so you can SSH into the private instances without a bastion, public IP or NAT"
   type        = bool
