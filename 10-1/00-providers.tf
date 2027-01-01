@@ -11,7 +11,7 @@ terraform {
   # Same backend as other projects
   backend "s3" {
     bucket       = "ktsurpreme-tfstate"
-    key          = "9-2/terraform.tfstate"
+    key          = "10-1/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
     use_lockfile = true
