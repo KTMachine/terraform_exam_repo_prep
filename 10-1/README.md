@@ -57,7 +57,7 @@ AWS provider v6 renamed `data.aws_region.current.name` to `data.aws_region.curre
 
 ## Cleanup to do
 
-- [ ] **Backend key:** `00-providers.tf` still uses `key = "9-2/terraform.tfstate"`, copied from 9-2. Change it to `10-1/terraform.tfstate`. Two configs sharing one key share one state, so if 9-2 had still been deployed, this plan would have tried to destroy it. Changing the key also needs `terraform init -reconfigure` (state is empty after destroy, so nothing to migrate).
+- [x] **Backend key:** changed from `9-2/terraform.tfstate` (copied from 9-2) to `10-1/terraform.tfstate`, then `terraform init -reconfigure` ("Successfully configured the backend \"s3\""). Two configs sharing one key share one state: if 9-2 had still been deployed, this plan would have tried to destroy it. `-reconfigure` fit here because state was empty after destroy, so there was nothing to migrate.
 - [ ] Replace `data.aws_region.current.name` with `.region` (4 places, including `outputs.tf`).
 - [ ] Remove `Project` and `ManagedBy` from resource tags. The provider's `default_tags` already adds them.
 - [ ] Remove the unused `project_name` variable.
